@@ -1,26 +1,62 @@
 
-name: sen_insta
-description: SEN Insta - AI Instagram Manager
-publish_to: "none"
+name: SEN Insta Build
 
-version: 1.0.0+1
+on:
+  workflow_dispatch:
 
-environment:
-  sdk: ">=3.4.0 <4.0.0"
+  push:
+    branches:
+      - main
+      - master
 
-dependencies:
-  flutter:
-    sdk: flutter
-  provider: ^6.1.2
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
 
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^4.0.0
+    steps:
+      - uses: actions/checkout@v4
 
-flutter:
-  uses-material-design: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-  assets:
-    - assets/icons/
-    - assets/images/
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEN-Insta-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  windows:
+    name: Build Windows
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - run: flutter config --enable-windows-desktop
+
+      - run: flutter pub get
+
+      - run: flutter build windows --release
+
+      - shell: pwsh
+        run: |
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "SEN-Insta-Windows.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEN-Insta-Windows
+          path: SEN-Insta-Windows.zip
