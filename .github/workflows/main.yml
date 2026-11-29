@@ -3,7 +3,6 @@ name: SEN Insta Build
 
 on:
   workflow_dispatch:
-
   push:
     branches:
       - main
@@ -26,9 +25,14 @@ jobs:
         with:
           channel: stable
 
-      - run: flutter pub get
+      - name: Generate Android and Windows project files
+        run: flutter create --platforms=android,windows .
 
-      - run: flutter build apk --release
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
 
       - uses: actions/upload-artifact@v4
         with:
@@ -46,13 +50,17 @@ jobs:
         with:
           channel: stable
 
-      - run: flutter config --enable-windows-desktop
+      - name: Generate Android and Windows project files
+        run: flutter create --platforms=android,windows .
 
-      - run: flutter pub get
+      - name: Get dependencies
+        run: flutter pub get
 
-      - run: flutter build windows --release
+      - name: Build Windows
+        run: flutter build windows --release
 
-      - shell: pwsh
+      - name: Package Windows
+        shell: pwsh
         run: |
           Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "SEN-Insta-Windows.zip"
 
