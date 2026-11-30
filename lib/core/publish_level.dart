@@ -1,13 +1,14 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PublishLevel {
   static const String prefsKey = 'sen_insta_publish_level';
 
   static const List<String> all = [
-    'advisor',
-    'assistant',
-    'semiAutomatic',
     'automatic',
+    'semiAutomatic',
+    'assistant',
   ];
 
   static Future<String?> read() async {
@@ -30,66 +31,43 @@ class PublishLevel {
 
   static String title(String level, String lang) {
     switch (level) {
-      case 'advisor':
-        return _t(lang, 'مشاور', 'Advisor', 'مستشار');
-      case 'assistant':
-        return _t(lang, 'دستیار', 'Assistant', 'مساعد');
       case 'semiAutomatic':
         return _t(lang, 'نیمه‌خودکار', 'Semi-automatic', 'شبه آلي');
+      case 'assistant':
+        return _t(lang, 'فقط دستیار', 'Assistant only', 'مساعد فقط');
       default:
-        return _t(lang, 'خودکار', 'Automatic', 'آلي');
+        return _t(lang, 'کاملاً خودکار', 'Fully automatic', 'آلي بالكامل');
     }
   }
 
   static String description(String level, String lang) {
     switch (level) {
-      case 'advisor':
+      case 'semiAutomatic':
         return _t(
           lang,
-          'ربات فقط پیشنهاد می‌دهد (کپشن، هشتگ، زمان). انتشار و هر اقدام دیگر را خودتان انجام می‌دهید.',
-          'The robot only suggests (captions, hashtags, timing). You do the publishing and every other action yourself.',
-          'يقترح الروبوت فقط (التسميات، الوسوم، التوقيت). تقوم بالنشر وأي إجراء آخر بنفسك.',
+          'ربات محتوا را آماده می‌کند و در زمان انتشار از شما تأیید می‌گیرد. فقط با تأیید شما منتشر می‌شود.',
+          'The robot prepares the content and asks for your approval at publishing time. It publishes only after you approve.',
+          'يجهّز الروبوت المحتوى ويطلب موافقتك وقت النشر. ولا ينشر إلا بعد موافقتك.',
         );
       case 'assistant':
         return _t(
           lang,
-          'ربات پست را آماده می‌کند و یادآوری می‌دهد، ولی انتشار را خودتان انجام می‌دهید.',
-          'The robot prepares posts and reminds you, but you publish them yourself.',
-          'يجهّز الروبوت المنشورات ويذكّرك، لكنك تنشرها بنفسك.',
-        );
-      case 'semiAutomatic':
-        return _t(
-          lang,
-          'ربات همه‌چیز را آماده می‌کند و در زمان مقرر برای تأیید شما می‌فرستد. فقط با تأیید شما منتشر می‌شود.',
-          'The robot prepares everything and asks for your approval at the scheduled time. It publishes only after you approve.',
-          'يجهّز الروبوت كل شيء ويطلب موافقتك في الوقت المحدد. ولا ينشر إلا بعد موافقتك.',
+          'ربات فقط دستیار است و محتوا تولید می‌کند (کپشن، هشتگ، ایده). انتشار و بقیه کارها با مدیر (خودتان) است.',
+          'The robot is only an assistant and produces content (captions, hashtags, ideas). Publishing and everything else is up to the manager (you).',
+          'الروبوت مساعد فقط وينتج المحتوى (تسميات، وسوم، أفكار). النشر وبقية الأعمال على المدير (أنت).',
         );
       default:
         return _t(
           lang,
-          'ربات در زمان تعیین‌شده، بدون پرسیدن، با عکس یا ویدئوی شما منتشر می‌کند. مسئولیت محتوا و زمان‌بندی با شماست.',
-          'The robot publishes your photo or video at the scheduled time without asking. You are responsible for the content and timing.',
-          'ينشر الروبوت صورتك أو الفيديو في الوقت المحدد دون سؤال. المسؤولية عن المحتوى والتوقيت عليك.',
+          'کاربر فقط برنامه را باز می‌کند. ربات خودش پست‌های آماده‌شده را در زمانشان بدون پرسیدن منتشر می‌کند. مسئولیت محتوا و زمان‌بندی با شماست.',
+          'You just open the app. The robot publishes your prepared posts at their scheduled times without asking. You are responsible for the content and timing.',
+          'كل ما عليك فتح التطبيق. ينشر الروبوت منشوراتك الجاهزة في أوقاتها دون سؤال. المسؤولية عن المحتوى والتوقيت عليك.',
         );
     }
   }
 
   static String shortNote(String level, String lang) {
     switch (level) {
-      case 'advisor':
-        return _t(
-          lang,
-          'بعد از اتصال: فقط پیشنهاد؛ انتشار با شما',
-          'After connection: suggestions only; you publish',
-          'بعد الربط: اقتراحات فقط؛ أنت تنشر',
-        );
-      case 'assistant':
-        return _t(
-          lang,
-          'بعد از اتصال: یادآوری؛ انتشار با شما',
-          'After connection: reminder; you publish',
-          'بعد الربط: تذكير؛ أنت تنشر',
-        );
       case 'semiAutomatic':
         return _t(
           lang,
@@ -97,13 +75,44 @@ class PublishLevel {
           'After connection: published after your approval',
           'بعد الربط: يُنشر بعد موافقتك',
         );
+      case 'assistant':
+        return _t(
+          lang,
+          'فقط تولید محتوا؛ انتشار با شما',
+          'Content creation only; you publish',
+          'إنتاج المحتوى فقط؛ أنت تنشر',
+        );
       default:
         return _t(
           lang,
-          'بعد از اتصال: خودکار در زمان تعیین‌شده منتشر می‌شود',
-          'After connection: published automatically at the set time',
-          'بعد الربط: يُنشر تلقائياً في الوقت المحدد',
+          'بعد از اتصال: با باز کردن برنامه، خودکار منتشر می‌شود',
+          'After connection: publishes automatically when you open the app',
+          'بعد الربط: ينشر تلقائياً عند فتح التطبيق',
         );
+    }
+  }
+}
+
+class Autopilot {
+  // تعداد پست‌های صف که زمانشان رسیده است
+  static Future<int> dueCount() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.get('sen_insta_posts');
+    if (raw is! String || raw.isEmpty) return 0;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return 0;
+      final now = DateTime.now();
+      var n = 0;
+      for (final item in decoded) {
+        if (item is Map) {
+          final t = DateTime.tryParse((item['scheduledAt'] ?? '').toString());
+          if (t != null && !t.isAfter(now)) n++;
+        }
+      }
+      return n;
+    } catch (_) {
+      return 0;
     }
   }
 }
