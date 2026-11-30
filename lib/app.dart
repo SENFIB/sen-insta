@@ -1,7 +1,6 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-
 import 'core/app_controller.dart';
 import 'core/app_theme.dart';
 import 'features/dashboard/dashboard_screen.dart';
@@ -26,6 +25,11 @@ class SenInstaApp extends StatelessWidget {
         Locale('fa'),
         Locale('en'),
         Locale('ar'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
         return Directionality(
