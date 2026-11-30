@@ -1,7 +1,5 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import 'permissions_page.dart';
 import '../../core/app_controller.dart';
 import '../../core/app_strings.dart';
@@ -198,7 +196,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: Theme.of(context).dividerColor.withOpacity(.15),
+            color: Theme.of(context).dividerColor.withValues(alpha: .15),
           ),
         ),
       ),
@@ -238,9 +236,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       width: 230,
       decoration: BoxDecoration(
         color: theme.cardTheme.color,
-        border: Border(
-          right: BorderSide(
-            color: theme.dividerColor.withOpacity(.15),
+        border: BorderDirectional(
+          end: BorderSide(
+            color: theme.dividerColor.withValues(alpha: .15),
           ),
         ),
       ),
@@ -284,7 +282,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     dense: true,
                     selected: selected,
                     selectedTileColor:
-                        AppTheme.purple.withOpacity(.15),
+                        AppTheme.purple.withValues(alpha: .15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -305,7 +303,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     onTap: () {
                       navigateTo(index);
-
                       if (Scaffold.of(context).isDrawerOpen) {
                         Navigator.pop(context);
                       }
@@ -1060,7 +1057,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       await app.clearLocalData();
     } catch (_) {
       if (!context.mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
