@@ -5,7 +5,7 @@ import 'permissions_page.dart';
 import '../../core/app_controller.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
-
+import '../legal/legal_page.dart';
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
