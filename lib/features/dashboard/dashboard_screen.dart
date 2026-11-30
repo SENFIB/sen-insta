@@ -4,6 +4,7 @@ import 'permissions_page.dart';
 import '../../core/app_controller.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
+import '../automation/automation_page.dart';
 import '../business/business_page.dart';
 import '../content/content_page.dart';
 import '../legal/legal_page.dart';
@@ -305,6 +306,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     onTap: () {
                       navigateTo(index);
+
                       if (Scaffold.of(context).isDrawerOpen) {
                         Navigator.pop(context);
                       }
@@ -410,17 +412,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           'إعداد واستخدام المساعد الذكي المحلي.',
         );
       case 9:
-        return _featurePage(
-          context,
-          lang,
-          Icons.auto_mode_rounded,
-          'اتوماسیون',
-          'Automation',
-          'الأتمتة',
-          'مدیریت قوانین و فعالیت‌های خودکار مجاز.',
-          'Manage permitted automation rules.',
-          'إدارة قواعد التشغيل الآلي المسموح بها.',
-        );
+        return AutomationPage(lang: lang);
       case 10:
         return _settingsPage(context, lang);
       case 11:
@@ -599,7 +591,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _quickActions(BuildContext context, String lang) {
     final actions = [
       (1, Icons.add_photo_alternate_rounded, 'محتوا', 'Content', 'المحتوى'),
-      (3, Icons.chat_bubble_rounded, 'دایرکت', 'Messages', 'الرسائل'),
+      (9, Icons.auto_mode_rounded, 'ربات', 'Robot', 'الروبوت'),
       (5, Icons.insights_rounded, 'آمار', 'Analytics', 'التحليلات'),
       (10, Icons.settings_rounded, 'تنظیمات', 'Settings', 'الإعدادات'),
     ];
@@ -919,9 +911,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 8),
                 Text(
                   label(
-                    'با این گزینه تنظیمات و اطلاعات محلی ذخیره‌شده توسط برنامه، از جمله زبان، پوسته، سطح دسترسی‌ها، پیش‌نویس‌ها و اطلاعات کسب‌وکار و محصولات پاک می‌شوند. اطلاعات حساب اینستاگرام یا سرورهای خارجی حذف نمی‌شوند.',
-                    'This removes local app data, including language, theme, permission levels, drafts, and business and product information. It does not delete Instagram account data or external server records.',
-                    'يزيل هذا الخيار بيانات التطبيق المحلية، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات. ولا يحذف بيانات حساب إنستغرام أو سجلات الخوادم الخارجية.',
+                    'با این گزینه تنظیمات و اطلاعات محلی ذخیره‌شده توسط برنامه، از جمله زبان، پوسته، سطح دسترسی‌ها، پیش‌نویس‌ها، اطلاعات کسب‌وکار و محصولات و قانون‌های ربات پاک می‌شوند. اطلاعات حساب اینستاگرام یا سرورهای خارجی حذف نمی‌شوند.',
+                    'This removes local app data, including language, theme, permission levels, drafts, business and product information, and robot rules. It does not delete Instagram account data or external server records.',
+                    'يزيل هذا الخيار بيانات التطبيق المحلية، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات وقواعد الروبوت. ولا يحذف بيانات حساب إنستغرام أو سجلات الخوادم الخارجية.',
                     lang,
                   ),
                   style: TextStyle(
@@ -1000,9 +992,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           content: Text(
             label(
-              'این کار تمام اطلاعات محلی برنامه، از جمله زبان، تم، سطح دسترسی‌ها، پیش‌نویس‌ها و اطلاعات کسب‌وکار و محصولات را پاک می‌کند و قابل بازگشت نیست. برنامه پس از حذف به صفحه انتخاب زبان برمی‌گردد. اطلاعات حساب اینستاگرام و سرورهای خارجی حذف نمی‌شوند.',
-              'This permanently removes all local app data, including language, theme, permission levels, drafts, and business and product information. The app will return to language selection. Instagram account data and external server records will not be deleted.',
-              'سيؤدي هذا إلى حذف جميع بيانات التطبيق المحلية نهائياً، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات. سيعود التطبيق إلى شاشة اختيار اللغة. لن يتم حذف بيانات إنستغرام أو سجلات الخوادم الخارجية.',
+              'این کار تمام اطلاعات محلی برنامه، از جمله زبان، تم، سطح دسترسی‌ها، پیش‌نویس‌ها، اطلاعات کسب‌وکار و محصولات و قانون‌های ربات را پاک می‌کند و قابل بازگشت نیست. برنامه پس از حذف به صفحه انتخاب زبان برمی‌گردد. اطلاعات حساب اینستاگرام و سرورهای خارجی حذف نمی‌شوند.',
+              'This permanently removes all local app data, including language, theme, permission levels, drafts, business and product information, and robot rules. The app will return to language selection. Instagram account data and external server records will not be deleted.',
+              'سيؤدي هذا إلى حذف جميع بيانات التطبيق المحلية نهائياً، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات وقواعد الروبوت. سيعود التطبيق إلى شاشة اختيار اللغة. لن يتم حذف بيانات إنستغرام أو سجلات الخوادم الخارجية.',
               lang,
             ),
           ),
@@ -1039,6 +1031,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       await app.clearLocalData();
     } catch (_) {
       if (!context.mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
