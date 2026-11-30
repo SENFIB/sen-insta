@@ -4,10 +4,13 @@ import 'permissions_page.dart';
 import '../../core/app_controller.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
+import '../../core/publish_level.dart';
 import '../automation/automation_page.dart';
 import '../business/business_page.dart';
+import '../calendar/calendar_page.dart';
 import '../content/content_page.dart';
 import '../legal/legal_page.dart';
+import '../onboarding/permission_gate.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -17,7 +20,53 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  bool _loading = true;
+  bool _chosen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    final level = await PublishLevel.read();
+    if (!mounted) return;
+    setState(() {
+      _chosen = level != null;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!_chosen) {
+      final lang = context.watch<AppController>().locale.languageCode;
+      return PublishLevelScreen(
+        lang: lang,
+        onDone: () => setState(() => _chosen = true),
+      );
+    }
+    return const DashboardMain();
+  }
+}
+
+class DashboardMain extends StatefulWidget {
+  const DashboardMain({super.key});
+
+  @override
+  State<DashboardMain> createState() => _DashboardMainState();
+}
+
+class _DashboardMainState extends State<DashboardMain> {
   int selectedIndex = 0;
+  String _level = 'automatic';
+  int _due = 0;
 
   final List<IconData> menuIcons = [
     Icons.dashboard_rounded,
@@ -49,6 +98,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'permissions',
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    _loadAutopilot();
+  }
+
+  Future<void> _loadAutopilot() async {
+    final level = await PublishLevel.read();
+    final due = await Autopilot.dueCount();
+    if (!mounted) return;
+    setState(() {
+      _level = level ?? 'automatic';
+      _due = due;
+    });
+  }
+
   String tr(String key, String lang) {
     return AppStrings.get(lang, key);
   }
@@ -63,6 +128,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       selectedIndex = index;
     });
+    if (index == 0) _loadAutopilot();
   }
 
   void showUnavailableMessage(BuildContext context, String lang) {
@@ -338,17 +404,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 1:
         return ContentPage(lang: lang);
       case 2:
-        return _featurePage(
-          context,
-          lang,
-          Icons.calendar_month_rounded,
-          'تقویم محتوا',
-          'Content calendar',
-          'تقويم المحتوى',
-          'برنامه‌ریزی و مشاهده زمان‌بندی انتشار محتوا.',
-          'Plan and review scheduled content.',
-          'خطط لمواعيد نشر المحتوى.',
-        );
+        return CalendarPage(lang: lang);
       case 3:
         return _featurePage(
           context,
@@ -450,9 +506,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _stats(context, lang),
           const SizedBox(height: 20),
           _connectionPanel(context, lang),
+          const SizedBox(height: 12),
+          _autopilotPanel(context, lang),
           const SizedBox(height: 24),
           _quickActions(context, lang),
         ],
+      ),
+    );
+  }
+
+  Widget _autopilotPanel(BuildContext context, String lang) {
+    final hint = Theme.of(context).hintColor;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.smart_toy_rounded,
+              color: AppTheme.purple,
+              size: 35,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${label('حالت ربات', 'Robot mode', 'وضع الروبوت', lang)}: ${PublishLevel.title(_level, lang)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    PublishLevel.shortNote(_level, lang),
+                    style: TextStyle(color: hint, fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label(
+                      'پست‌های رسیده‌به‌موعد در صف: $_due',
+                      'Due posts in the queue: $_due',
+                      'منشورات حان موعدها في القائمة: $_due',
+                      lang,
+                    ),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label(
+                      'تا اتصال رسمی به اینستاگرام، هیچ پستی منتشر نمی‌شود.',
+                      'Nothing is published until the official Instagram connection.',
+                      'لن يُنشر شيء قبل الربط الرسمي مع إنستغرام.',
+                      lang,
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.orange,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -591,8 +709,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _quickActions(BuildContext context, String lang) {
     final actions = [
       (1, Icons.add_photo_alternate_rounded, 'محتوا', 'Content', 'المحتوى'),
+      (2, Icons.calendar_month_rounded, 'تقویم', 'Calendar', 'التقويم'),
       (9, Icons.auto_mode_rounded, 'ربات', 'Robot', 'الروبوت'),
-      (5, Icons.insights_rounded, 'آمار', 'Analytics', 'التحليلات'),
       (10, Icons.settings_rounded, 'تنظیمات', 'Settings', 'الإعدادات'),
     ];
 
@@ -911,9 +1029,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 8),
                 Text(
                   label(
-                    'با این گزینه تنظیمات و اطلاعات محلی ذخیره‌شده توسط برنامه، از جمله زبان، پوسته، سطح دسترسی‌ها، پیش‌نویس‌ها، اطلاعات کسب‌وکار و محصولات و قانون‌های ربات پاک می‌شوند. اطلاعات حساب اینستاگرام یا سرورهای خارجی حذف نمی‌شوند.',
-                    'This removes local app data, including language, theme, permission levels, drafts, business and product information, and robot rules. It does not delete Instagram account data or external server records.',
-                    'يزيل هذا الخيار بيانات التطبيق المحلية، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات وقواعد الروبوت. ولا يحذف بيانات حساب إنستغرام أو سجلات الخوادم الخارجية.',
+                    'با این گزینه تنظیمات و اطلاعات محلی ذخیره‌شده توسط برنامه، از جمله زبان، پوسته، سطح دسترسی‌ها، حالت ربات، پیش‌نویس‌ها، صف پست‌ها، اطلاعات کسب‌وکار و محصولات و قانون‌های ربات پاک می‌شوند. اطلاعات حساب اینستاگرام یا سرورهای خارجی حذف نمی‌شوند.',
+                    'This removes local app data, including language, theme, permission levels, robot mode, drafts, post queue, business and product information, and robot rules. It does not delete Instagram account data or external server records.',
+                    'يزيل هذا الخيار بيانات التطبيق المحلية، بما فيها اللغة والمظهر ومستويات الصلاحيات ووضع الروبوت والمسودات وقائمة المنشورات ومعلومات النشاط والمنتجات وقواعد الروبوت. ولا يحذف بيانات حساب إنستغرام أو سجلات الخوادم الخارجية.',
                     lang,
                   ),
                   style: TextStyle(
@@ -992,9 +1110,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           content: Text(
             label(
-              'این کار تمام اطلاعات محلی برنامه، از جمله زبان، تم، سطح دسترسی‌ها، پیش‌نویس‌ها، اطلاعات کسب‌وکار و محصولات و قانون‌های ربات را پاک می‌کند و قابل بازگشت نیست. برنامه پس از حذف به صفحه انتخاب زبان برمی‌گردد. اطلاعات حساب اینستاگرام و سرورهای خارجی حذف نمی‌شوند.',
-              'This permanently removes all local app data, including language, theme, permission levels, drafts, business and product information, and robot rules. The app will return to language selection. Instagram account data and external server records will not be deleted.',
-              'سيؤدي هذا إلى حذف جميع بيانات التطبيق المحلية نهائياً، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات وقواعد الروبوت. سيعود التطبيق إلى شاشة اختيار اللغة. لن يتم حذف بيانات إنستغرام أو سجلات الخوادم الخارجية.',
+              'این کار تمام اطلاعات محلی برنامه، از جمله زبان، تم، سطح دسترسی‌ها، حالت ربات، پیش‌نویس‌ها، صف پست‌ها، اطلاعات کسب‌وکار و محصولات و قانون‌های ربات را پاک می‌کند و قابل بازگشت نیست. برنامه پس از حذف به صفحه انتخاب زبان برمی‌گردد. اطلاعات حساب اینستاگرام و سرورهای خارجی حذف نمی‌شوند.',
+              'This permanently removes all local app data, including language, theme, permission levels, robot mode, drafts, post queue, business and product information, and robot rules. The app will return to language selection. Instagram account data and external server records will not be deleted.',
+              'سيؤدي هذا إلى حذف جميع بيانات التطبيق المحلية نهائياً، بما فيها اللغة والمظهر ومستويات الصلاحيات ووضع الروبوت والمسودات وقائمة المنشورات ومعلومات النشاط والمنتجات وقواعد الروبوت. سيعود التطبيق إلى شاشة اختيار اللغة. لن يتم حذف بيانات إنستغرام أو سجلات الخوادم الخارجية.',
               lang,
             ),
           ),
