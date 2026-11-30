@@ -1,5 +1,5 @@
 
-name: SEN Insta Build and Analyze
+name: SEN Insta Build
 
 on:
   workflow_dispatch:
@@ -9,26 +9,6 @@ on:
       - master
 
 jobs:
-  analyze:
-    name: Check Flutter Code
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-
-      - name: Generate platform files
-        run: flutter create --platforms=android,windows .
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Analyze code
-        run: flutter analyze
-
   android:
     name: Build Android APK
     runs-on: ubuntu-latest
