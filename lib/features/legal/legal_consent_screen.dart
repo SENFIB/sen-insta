@@ -1,8 +1,8 @@
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
 import '../../core/app_controller.dart';
 import '../../core/app_theme.dart';
 import 'legal_page.dart';
@@ -26,6 +26,15 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
     return fa;
   }
 
+  // بستن برنامه: اندروید و iOS با SystemNavigator، ویندوز با exit
+  void _exitApp() {
+    if (Platform.isAndroid || Platform.isIOS) {
+      SystemNavigator.pop();
+    } else {
+      exit(0);
+    }
+  }
+
   Future<void> _accept() async {
     if (!acceptedTerms || !acceptedResponsibility || isSaving) {
       return;
@@ -37,9 +46,7 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
       await context.read<AppController>().acceptLegalTerms();
     } catch (_) {
       if (!mounted) return;
-
       setState(() => isSaving = false);
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -125,7 +132,6 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
                           style: TextStyle(color: theme.hintColor),
                         ),
                         const SizedBox(height: 22),
-
                         _notice(
                           context,
                           Icons.shield_outlined,
@@ -176,10 +182,8 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
                             lang,
                           ),
                         ),
-
                         const SizedBox(height: 18),
                         const Divider(),
-
                         CheckboxListTile(
                           value: acceptedTerms,
                           onChanged: (value) {
@@ -216,7 +220,6 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
                             ),
                           ),
                         ),
-
                         const SizedBox(height: 8),
                         Wrap(
                           alignment: WrapAlignment.center,
@@ -255,7 +258,6 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 18),
                         FilledButton(
                           onPressed: canContinue ? _accept : null,
@@ -281,9 +283,7 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
                         ),
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
-                          onPressed: () {
-                            SystemNavigator.pop();
-                          },
+                          onPressed: _exitApp,
                           icon: const Icon(Icons.exit_to_app_rounded),
                           label: Text(
                             text(
@@ -330,8 +330,10 @@ class _LegalConsentScreenState extends State<LegalConsentScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest
-            .withOpacity(.45),
+        color: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: .45),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
