@@ -6,6 +6,7 @@ import 'core/app_controller.dart';
 import 'core/app_theme.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/onboarding/language_selection_screen.dart';
+import 'features/legal/legal_consent_screen.dart';
 
 class SenInstaApp extends StatelessWidget {
   const SenInstaApp({super.key});
@@ -36,9 +37,11 @@ class SenInstaApp extends StatelessWidget {
       },
       home: !app.isReady
           ? const _LoadingScreen()
-          : app.hasCompletedOnboarding
-              ? const DashboardScreen()
-              : const LanguageSelectionScreen(),
+          : !app.hasCompletedOnboarding
+              ? const LanguageSelectionScreen()
+              : !app.hasAcceptedLegal
+                  ? const LegalConsentScreen()
+                  : const DashboardScreen(),
     );
   }
 }
