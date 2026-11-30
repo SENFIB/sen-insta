@@ -747,6 +747,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  
   Widget _settingsPage(BuildContext context, String lang) {
     final app = context.watch<AppController>();
 
@@ -760,6 +761,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
         ),
         const SizedBox(height: 20),
+
         Card(
           child: Column(
             children: [
@@ -790,7 +792,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ),
+
         const SizedBox(height: 16),
+
         Card(
           child: Column(
             children: [
@@ -798,35 +802,71 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: Text(
                   label(
-                    'حریم خصوصی',
+                    'سیاست حریم خصوصی',
                     'Privacy policy',
                     'سياسة الخصوصية',
                     lang,
                   ),
                 ),
+                subtitle: Text(
+                  label(
+                    'اطلاعات و نحوه نگهداری داده‌ها',
+                    'Information and data storage',
+                    'المعلومات وتخزين البيانات',
+                    lang,
+                  ),
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
-                  _showInformationDialog(
+                  Navigator.push(
                     context,
-                    label(
-                      'حریم خصوصی',
-                      'Privacy policy',
-                      'سياسة الخصوصية',
-                      lang,
+                    MaterialPageRoute(
+                      builder: (_) => LegalPage(
+                        lang: lang,
+                        document: LegalDocument.privacy,
+                      ),
                     ),
-                    label(
-                      'سیاست حریم خصوصی کامل باید مطابق با روش واقعی ذخیره و پردازش اطلاعات در نسخه نهایی تکمیل شود.',
-                      'The complete privacy policy must reflect the actual data storage and processing in the final version.',
-                      'يجب أن تعكس سياسة الخصوصية الكاملة طرق تخزين البيانات ومعالجتها الفعلية في الإصدار النهائي.',
-                      lang,
-                    ),
-                    lang,
                   );
                 },
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.warning_amber_rounded),
+                leading: const Icon(Icons.description_outlined),
+                title: Text(
+                  label(
+                    'شرایط استفاده',
+                    'Terms of use',
+                    'شروط الاستخدام',
+                    lang,
+                  ),
+                ),
+                subtitle: Text(
+                  label(
+                    'قوانین و مسئولیت استفاده از برنامه',
+                    'Rules and responsibilities',
+                    'قواعد ومسؤوليات استخدام التطبيق',
+                    lang,
+                  ),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LegalPage(
+                        lang: lang,
+                        document: LegalDocument.terms,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.orange,
+                ),
                 title: Text(
                   label(
                     'هشدار و مسئولیت استفاده',
@@ -858,7 +898,69 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ),
+
+        const SizedBox(height: 20),
+
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label(
+                    'مدیریت اطلاعات دستگاه',
+                    'Device data management',
+                    'إدارة بيانات الجهاز',
+                    lang,
+                  ),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label(
+                    'با این گزینه تنظیمات و اطلاعات محلی ذخیره‌شده توسط برنامه، از جمله زبان، پوسته و سطح دسترسی‌ها پاک می‌شوند. اطلاعات حساب اینستاگرام یا سرورهای خارجی حذف نمی‌شوند.',
+                    'This removes local app preferences, including language, theme and permission levels. It does not delete Instagram account data or external server records.',
+                    'يزيل هذا الخيار تفضيلات التطبيق المحلية، بما فيها اللغة والمظهر ومستويات الصلاحيات. ولا يحذف بيانات حساب إنستغرام أو سجلات الخوادم الخارجية.',
+                    lang,
+                  ),
+                  style: TextStyle(
+                    color: Theme.of(context).hintColor,
+                    fontSize: 12,
+                    height: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      side: const BorderSide(color: Colors.red),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: () => _confirmDeleteLocalData(context, lang),
+                    icon: const Icon(Icons.delete_forever_rounded),
+                    label: Text(
+                      label(
+                        'حذف کامل اطلاعات محلی برنامه',
+                        'Delete all local app data',
+                        'حذف جميع بيانات التطبيق المحلية',
+                        lang,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
         const SizedBox(height: 24),
+
         Center(
           child: Text(
             label(
@@ -876,6 +978,87 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ],
     );
   }
+
+  Future<void> _confirmDeleteLocalData(
+    BuildContext context,
+    String lang,
+  ) async {
+    final app = context.read<AppController>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: const Icon(
+            Icons.warning_amber_rounded,
+            color: Colors.red,
+            size: 36,
+          ),
+          title: Text(
+            label(
+              'حذف کامل اطلاعات؟',
+              'Delete all local data?',
+              'حذف جميع البيانات المحلية؟',
+              lang,
+            ),
+          ),
+          content: Text(
+            label(
+              'این کار تمام تنظیمات محلی برنامه، از جمله زبان، تم و سطح دسترسی‌ها را پاک می‌کند و قابل بازگشت نیست. برنامه پس از حذف به صفحه انتخاب زبان برمی‌گردد. اطلاعات حساب اینستاگرام و سرورهای خارجی حذف نمی‌شوند.',
+              'This permanently removes local app settings, including language, theme and permission levels. The app will return to language selection. Instagram account data and external server records will not be deleted.',
+              'سيؤدي هذا إلى حذف إعدادات التطبيق المحلية نهائياً، بما فيها اللغة والمظهر ومستويات الصلاحيات. سيعود التطبيق إلى شاشة اختيار اللغة. لن يتم حذف بيانات إنستغرام أو سجلات الخوادم الخارجية.',
+              lang,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(
+                label('انصراف', 'Cancel', 'إلغاء', lang),
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(
+                label(
+                  'بله، حذف کن',
+                  'Yes, delete',
+                  'نعم، احذف',
+                  lang,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      await app.clearLocalData();
+    } catch (_) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            label(
+              'حذف اطلاعات انجام نشد. دوباره تلاش کنید.',
+              'Could not delete local data. Please try again.',
+              'تعذر حذف البيانات المحلية. حاول مرة أخرى.',
+              lang,
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
 
   Widget _permissionsPage(BuildContext context, String lang) {
     return Center(
