@@ -1,29 +1,9 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../core/app_theme.dart';
-
-class _Draft {
-  final String id;
-  final String text;
-
-  const _Draft({required this.id, required this.text});
-
-  Map<String, dynamic> toJson() => {'id': id, 'text': text};
-
-  static _Draft? fromJson(dynamic data) {
-    if (data is Map && data['id'] is String && data['text'] is String) {
-      return _Draft(
-        id: data['id'] as String,
-        text: data['text'] as String,
-      );
-    }
-    return null;
-  }
-}
 
 class ContentPage extends StatefulWidget {
   final String lang;
@@ -38,84 +18,229 @@ class _ContentPageState extends State<ContentPage> {
   static const String _draftsKey = 'sen_insta_drafts';
   static const int _maxDrafts = 100;
 
-  static const Map<String, String> _emojis = {
-    'engage': '💬',
-    'sell': '🛍️',
-    'inform': '💡',
-  };
-
-  static const Map<String, List<String>> _baseTags = {
-    'fa': ['#اینستاگرام', '#محتوا', '#کسب_و_کار', '#ایده'],
-    'en': ['#instagram', '#content', '#business', '#ideas'],
-    'ar': ['#انستغرام', '#محتوى', '#أعمال', '#أفكار'],
-  };
-
-  static const Map<String, Map<String, List<String>>> _templates = {
+  static const Map<String, Map<String, List<String>>> _hooks = {
     'fa': {
       'engage': [
-        'درباره «{t}» نظر شما چیست؟ تجربه‌تان را در کامنت‌ها برای ما بنویسید.',
-        'اگر بتوانید یک چیز را درباره «{t}» تغییر دهید، آن چیست؟ منتظر نظر شما هستیم.',
-        '«{t}» را برای دوستی بفرستید که حتماً به آن علاقه دارد و نظرتان را بنویسید.',
+        'می‌خواهید نظر شما را درباره {t} بدانیم؟',
+        'امروز یک سؤال درباره {t} دارم!',
+        '{t}؛ شما کدام طرف هستید؟',
       ],
       'sell': [
-        'معرفی «{t}»؛ برای اطلاعات بیشتر و سفارش، همین حالا پیام بدهید.',
-        'به دنبال «{t}» هستید؟ ما کمکتان می‌کنیم بهترین انتخاب را داشته باشید. در دایرکت پیام بدهید.',
-        'درباره «{t}» سؤال دارید؟ در دایرکت پیام بدهید تا راهنمایی‌تان کنیم.',
+        'فرصت ویژه برای {t} شروع شد!',
+        'اگر دنبال {t} هستید، این پست مال شماست.',
+        'جدیدترین {t} حالا در دسترس است!',
       ],
       'inform': [
-        'چند نکته مهم درباره «{t}» که باید بدانید. پست را ذخیره کنید تا بعداً به آن برگردید.',
-        'همه چیز درباره «{t}» در یک نگاه. اگر مفید بود برای دیگران بفرستید.',
-        'آیا این نکته را درباره «{t}» می‌دانستید؟ در ادامه بخوانید.',
+        'درباره {t} چه می‌دانید؟',
+        'چند نکته کوتاه و مفید درباره {t}',
+        'قبل از هر کاری درباره {t} این را بدانید.',
       ],
     },
     'en': {
       'engage': [
-        'What do you think about {t}? Share your experience in the comments.',
-        'If you could change one thing about {t}, what would it be? We would love to hear from you.',
-        'Send {t} to a friend who needs to see this and tell us what you think.',
+        'We would love to hear what you think about {t}!',
+        'Quick question about {t} today!',
+        '{t}: which side are you on?',
       ],
       'sell': [
-        'Introducing {t}. Send us a message for details and orders.',
-        'Looking for {t}? We can help you pick the right option. Message us in DM.',
-        'Have a question about {t}? Send us a DM and we will guide you.',
+        'A special offer on {t} just started!',
+        'Looking for {t}? This post is for you.',
+        'The latest {t} is now available!',
       ],
       'inform': [
-        'Key things you should know about {t}. Save this post to come back to it later.',
-        'Everything about {t} at a glance. Share it if you found it useful.',
-        'Did you know this about {t}? Keep reading.',
+        'What do you know about {t}?',
+        'A few short and useful tips about {t}',
+        'Before anything else, know this about {t}.',
       ],
     },
     'ar': {
       'engage': [
-        'ما رأيك في «{t}»؟ شاركنا تجربتك في التعليقات.',
-        'لو استطعت تغيير شيء واحد في «{t}»، فماذا سيكون؟ ننتظر رأيك.',
-        'أرسل «{t}» إلى صديق يهمه الأمر واكتب لنا رأيك.',
+        'هل تحبون أن نعرف رأيكم في {t}؟',
+        'عندي سؤال اليوم عن {t}!',
+        '{t}؛ مع أي فريق أنتم؟',
       ],
       'sell': [
-        'نقدم لكم «{t}». لمزيد من المعلومات والطلب راسلونا الآن.',
-        'هل تبحث عن «{t}»؟ سنساعدك على اختيار الأنسب. راسلنا على الخاص.',
-        'لديك سؤال عن «{t}»؟ راسلنا على الخاص وسنرشدك.',
+        'بدأ العرض الخاص على {t}!',
+        'إذا كنتم تبحثون عن {t} فهذا المنشور لكم.',
+        'أحدث {t} متوفر الآن!',
       ],
       'inform': [
-        'أهم النقاط التي يجب أن تعرفها عن «{t}». احفظ المنشور لتعود إليه لاحقاً.',
-        'كل ما تريد معرفته عن «{t}» في لمحة. إذا أفادك شاركه مع الآخرين.',
-        'هل كنت تعرف هذه المعلومة عن «{t}»؟ تابع القراءة.',
+        'ماذا تعرفون عن {t}؟',
+        'نصائح قصيرة ومفيدة عن {t}',
+        'قبل أي خطوة، اعرفوا هذا عن {t}.',
       ],
     },
   };
 
-  final TextEditingController _topicController = TextEditingController();
+  static const Map<String, List<String>> _body = {
+    'fa': [
+      '{t} فقط یک انتخاب نیست، یک تجربه است.',
+      'کیفیت و جزئیات برای ما در {t} از همه چیز مهم‌تر است.',
+      'هر روز تلاش می‌کنیم {t} را برای شما بهتر کنیم.',
+      'تفاوت را از همان اولین استفاده حس می‌کنید.',
+      'ساده، کاربردی و متناسب با نیاز شما.',
+      'ما به نظر و تجربه شما اهمیت می‌دهیم.',
+      'اگر برایتان مفید بود، با دوستانتان هم به اشتراک بگذارید.',
+      'کنار ما بمانید تا بیشتر از {t} بگوییم.',
+    ],
+    'en': [
+      '{t} is not just a choice, it is an experience.',
+      'Quality and details matter most to us in {t}.',
+      'Every day we work to make {t} better for you.',
+      'You will feel the difference from the very first use.',
+      'Simple, practical and made for your needs.',
+      'Your feedback and experience matter to us.',
+      'If you liked it, share it with your friends.',
+      'Stay with us for more about {t}.',
+    ],
+    'ar': [
+      '{t} ليس مجرد خيار، بل تجربة.',
+      'الجودة والتفاصيل في {t} أهم شيء عندنا.',
+      'نعمل كل يوم لنجعل {t} أفضل لكم.',
+      'ستشعرون بالفرق من أول استخدام.',
+      'بسيط وعملي ومناسب لاحتياجاتكم.',
+      'رأيكم وتجربتكم يهمّاننا.',
+      'إذا أعجبكم، شاركوه مع أصدقائكم.',
+      'ابقوا معنا لنحدثكم أكثر عن {t}.',
+    ],
+  };
+
+  static const Map<String, Map<String, List<String>>> _cta = {
+    'fa': {
+      'engage': [
+        'نظرتان را در کامنت‌ها بنویسید.',
+        'این پست را با یک دوستتان به اشتراک بگذارید.',
+        'اگر موافقید، ذخیره‌اش کنید.',
+      ],
+      'sell': [
+        'برای سفارش به دایرکت پیام بدهید.',
+        'همین حالا سفارش خود را ثبت کنید.',
+        'برای اطلاع از قیمت، «قیمت» را کامنت کنید.',
+      ],
+      'inform': [
+        'اگر مفید بود، ذخیره‌اش کنید.',
+        'برای نکات بیشتر، پیج را دنبال کنید.',
+        'سؤالی دارید؟ در کامنت‌ها بپرسید.',
+      ],
+    },
+    'en': {
+      'engage': [
+        'Tell us your opinion in the comments.',
+        'Share this post with a friend.',
+        'If you agree, save it.',
+      ],
+      'sell': [
+        'Send us a DM to order.',
+        'Place your order now.',
+        'Comment "price" to get the price.',
+      ],
+      'inform': [
+        'Save this post if it helped.',
+        'Follow the page for more tips.',
+        'Have a question? Ask in the comments.',
+      ],
+    },
+    'ar': {
+      'engage': [
+        'اكتبوا رأيكم في التعليقات.',
+        'شاركوا المنشور مع صديق.',
+        'إذا وافقتم، احفظوه.',
+      ],
+      'sell': [
+        'للطلب راسلونا على الخاص.',
+        'سجّلوا طلبكم الآن.',
+        'لمعرفة السعر اكتبوا «السعر» في التعليقات.',
+      ],
+      'inform': [
+        'إذا أفادكم احفظوه.',
+        'لمزيد من النصائح تابعوا الصفحة.',
+        'عندكم سؤال؟ اسألوا في التعليقات.',
+      ],
+    },
+  };
+
+  static const Map<String, List<String>> _tags = {
+    'fa': [
+      'اینستاگرام',
+      'بازاریابی',
+      'کسب_و_کار',
+      'محتوا',
+      'خلاقیت',
+      'موفقیت',
+      'برند',
+      'فروشگاه_اینترنتی',
+      'ایده',
+      'تخفیف',
+      'کیفیت',
+      'تبلیغات',
+    ],
+    'en': [
+      'instagram',
+      'marketing',
+      'business',
+      'content',
+      'creative',
+      'success',
+      'brand',
+      'onlineshop',
+      'ideas',
+      'sale',
+      'quality',
+      'socialmedia',
+    ],
+    'ar': [
+      'انستغرام',
+      'تسويق',
+      'أعمال',
+      'محتوى',
+      'إبداع',
+      'نجاح',
+      'علامة_تجارية',
+      'تجارة_إلكترونية',
+      'أفكار',
+      'عروض',
+      'جودة',
+      'تطوير_الذات',
+    ],
+  };
+
+  static const List<String> _emojis = [
+    '✨',
+    '🔥',
+    '💜',
+    '🌟',
+    '💫',
+    '📌',
+    '😍',
+    '👌',
+    '🎯',
+    '💡',
+  ];
+
+  final TextEditingController _topic = TextEditingController();
 
   String _goal = 'engage';
-  bool _useEmoji = true;
-  bool _loading = true;
-  List<String> _suggestions = [];
-  List<_Draft> _drafts = [];
+  double _lines = 5;
+  double _hashCount = 10;
+  bool _emoji = true;
+  bool _ctaOn = true;
+  bool _spaced = true;
+
+  String _caption = '';
+  String _hashtags = '';
+  String? _error;
+
+  List<Map<String, String>> _drafts = [];
 
   String tr(String fa, String en, String ar) {
     if (widget.lang == 'en') return en;
     if (widget.lang == 'ar') return ar;
     return fa;
+  }
+
+  String get _langKey {
+    if (widget.lang == 'en' || widget.lang == 'ar') return widget.lang;
+    return 'fa';
   }
 
   @override
@@ -126,101 +251,127 @@ class _ContentPageState extends State<ContentPage> {
 
   @override
   void dispose() {
-    _topicController.dispose();
+    _topic.dispose();
     super.dispose();
   }
 
-  void _snack(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+  void _snack(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _loadDrafts() async {
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.get(_draftsKey);
+    dynamic decoded;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getStringList(_draftsKey) ?? <String>[];
-      final loaded = <_Draft>[];
-      for (final item in raw) {
-        try {
-          final draft = _Draft.fromJson(jsonDecode(item));
-          if (draft != null) loaded.add(draft);
-        } catch (_) {
-          // آیتم خراب نادیده گرفته می‌شود.
+      if (stored is String && stored.isNotEmpty) {
+        decoded = jsonDecode(stored);
+      } else if (stored is List) {
+        decoded = stored;
+      }
+    } catch (_) {
+      decoded = null;
+    }
+
+    final list = <Map<String, String>>[];
+    if (decoded is List) {
+      var i = 0;
+      for (final item in decoded) {
+        i++;
+        if (item is String) {
+          if (item.trim().isNotEmpty) {
+            list.add({'id': 'old$i', 'text': item});
+          }
+        } else if (item is Map) {
+          final text =
+              (item['text'] ?? item['caption'] ?? item['content'] ?? '')
+                  .toString();
+          if (text.trim().isEmpty) continue;
+          list.add({'id': (item['id'] ?? 'old$i').toString(), 'text': text});
         }
       }
-      _drafts = loaded;
-    } catch (_) {
-      // در صورت خطا، لیست خالی می‌ماند.
     }
+
     if (!mounted) return;
-    setState(() => _loading = false);
+    setState(() => _drafts = list);
   }
 
-  Future<bool> _persistDrafts() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(
-        _draftsKey,
-        _drafts.map((d) => jsonEncode(d.toJson())).toList(),
-      );
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  List<String> _buildHashtags(String topic) {
-    final cleaned = topic.replaceAll(
-      RegExp(r'[^\p{L}\p{N}\s]', unicode: true),
-      ' ',
-    );
-    final words = cleaned
-        .split(RegExp(r'\s+'))
-        .where((w) => w.length >= 2)
-        .toList();
-
-    final tags = <String>[];
-    for (final word in words) {
-      final tag = '#$word';
-      if (!tags.contains(tag)) tags.add(tag);
-      if (tags.length >= 5) break;
-    }
-
-    final base = _baseTags[widget.lang] ?? _baseTags['en']!;
-    for (final tag in base) {
-      if (tags.length >= 10) break;
-      if (!tags.contains(tag)) tags.add(tag);
-    }
-    return tags;
+  Future<void> _saveDrafts() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_draftsKey, jsonEncode(_drafts));
   }
 
   void _generate() {
-    final topic = _topicController.text.trim();
+    final topic = _topic.text.trim();
     if (topic.isEmpty) {
-      _snack(
-        tr(
-          'ابتدا موضوع پست را بنویسید.',
-          'Please enter the post topic first.',
+      setState(() {
+        _error = tr(
+          'اول موضوع پست را بنویسید.',
+          'Write the post topic first.',
           'اكتب موضوع المنشور أولاً.',
-        ),
-      );
+        );
+      });
       return;
     }
 
-    final byLang = _templates[widget.lang] ?? _templates['en']!;
-    final templates = byLang[_goal] ?? byLang['engage']!;
-    final hashtags = _buildHashtags(topic).join(' ');
+    final rnd = Random();
+    final lang = _langKey;
+    final n = _lines.round();
+
+    String fill(String s) => s.replaceAll('{t}', topic);
+
+    final hooks = List<String>.of(_hooks[lang]![_goal]!)..shuffle(rnd);
+    final ctas = List<String>.of(_cta[lang]![_goal]!)..shuffle(rnd);
+
+    final lines = <String>[fill(hooks.first)];
+    final withCta = _ctaOn && n >= 2;
+    final middle = n - 1 - (withCta ? 1 : 0);
+
+    var pool = <String>[];
+    for (var i = 0; i < middle; i++) {
+      if (pool.isEmpty) {
+        pool = List<String>.of(_body[lang]!)..shuffle(rnd);
+      }
+      lines.add(fill(pool.removeLast()));
+    }
+    if (withCta) lines.add(ctas.first);
+
+    if (_emoji) {
+      final emojis = List<String>.of(_emojis)..shuffle(rnd);
+      for (var i = 0; i < lines.length; i++) {
+        lines[i] = '${lines[i]} ${emojis[i % emojis.length]}';
+      }
+    }
+
+    final tags = <String>[];
+    final words = topic
+        .split(RegExp(r'\s+'))
+        .map((w) =>
+            w.replaceAll(RegExp(r'[^\p{L}\p{N}_\u200c]', unicode: true), ''))
+        .where((w) => w.length >= 2)
+        .toList();
+    if (words.length > 1) tags.add(words.join('_'));
+    tags.addAll(words);
+    final generic = List<String>.of(_tags[lang]!)..shuffle(rnd);
+    tags.addAll(generic);
+
+    final count = _hashCount.round();
+    final unique = <String>[];
+    for (final t in tags) {
+      if (!unique.contains(t)) unique.add(t);
+    }
+    final chosen = unique.take(count).map((t) => '#$t').join(' ');
 
     setState(() {
-      _suggestions = templates.map((template) {
-        var body = template.replaceAll('{t}', topic);
-        if (_useEmoji) {
-          body = '${_emojis[_goal]} $body';
-        }
-        return '$body\n\n$hashtags';
-      }).toList();
+      _error = null;
+      _caption = lines.join(_spaced ? '\n\n' : '\n');
+      _hashtags = chosen;
     });
+  }
+
+  String get _fullText {
+    if (_hashtags.isEmpty) return _caption;
+    return '$_caption\n\n$_hashtags';
   }
 
   Future<void> _copy(String text) async {
@@ -229,316 +380,269 @@ class _ContentPageState extends State<ContentPage> {
     _snack(tr('کپی شد.', 'Copied.', 'تم النسخ.'));
   }
 
-  Future<void> _saveDraft(String text) async {
-    final draft = _Draft(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      text: text,
-    );
+  Future<void> _saveDraft() async {
+    if (_caption.isEmpty) return;
     setState(() {
-      _drafts.insert(0, draft);
+      _drafts.insert(0, {
+        'id': DateTime.now().microsecondsSinceEpoch.toString(),
+        'text': _fullText,
+      });
       if (_drafts.length > _maxDrafts) {
         _drafts = _drafts.sublist(0, _maxDrafts);
       }
     });
-    final ok = await _persistDrafts();
+    await _saveDrafts();
     if (!mounted) return;
-    _snack(
-      ok
-          ? tr(
-              'در پیش‌نویس‌ها ذخیره شد.',
-              'Saved to drafts.',
-              'تم الحفظ في المسودات.',
-            )
-          : tr(
-              'ذخیره انجام نشد. دوباره تلاش کنید.',
-              'Could not save. Please try again.',
-              'تعذر الحفظ. حاول مرة أخرى.',
-            ),
-    );
+    _snack(tr('در پیش‌نویس‌ها ذخیره شد.', 'Saved to drafts.',
+        'تم الحفظ في المسودات.'));
   }
 
   Future<void> _deleteDraft(String id) async {
-    setState(() {
-      _drafts.removeWhere((d) => d.id == id);
-    });
-    final ok = await _persistDrafts();
-    if (!mounted) return;
-    _snack(
-      ok
-          ? tr('پیش‌نویس حذف شد.', 'Draft deleted.', 'تم حذف المسودة.')
-          : tr(
-              'حذف ذخیره نشد. دوباره تلاش کنید.',
-              'Could not save the deletion. Please try again.',
-              'تعذر حفظ الحذف. حاول مرة أخرى.',
-            ),
-    );
+    setState(() => _drafts.removeWhere((d) => d['id'] == id));
+    await _saveDrafts();
   }
 
-  Widget _suggestionCard(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SelectableText(
-                text,
-                style: const TextStyle(height: 1.7, fontSize: 14),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => _copy(text),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: Text(tr('کپی', 'Copy', 'نسخ')),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _saveDraft(text),
-                    icon: const Icon(Icons.bookmark_add_rounded, size: 18),
-                    label: Text(
-                      tr('ذخیره پیش‌نویس', 'Save draft', 'حفظ كمسودة'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _draftCard(_Draft draft) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SelectableText(
-                draft.text,
-                style: const TextStyle(height: 1.7, fontSize: 14),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  TextButton.icon(
-                    onPressed: () => _copy(draft.text),
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: Text(tr('کپی', 'Copy', 'نسخ')),
-                  ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.red,
-                    ),
-                    onPressed: () => _deleteDraft(draft.id),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: Text(tr('حذف', 'Delete', 'حذف')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  String _goalLabel(String goal) {
+    switch (goal) {
+      case 'sell':
+        return tr('فروش', 'Selling', 'البيع');
+      case 'inform':
+        return tr('اطلاع‌رسانی', 'Informing', 'الإعلام');
+      default:
+        return tr('تعامل', 'Engagement', 'التفاعل');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return ListView(
-      padding: const EdgeInsets.all(22),
-      children: [
-        Text(
-          tr(
-            'مدیریت محتوا',
-            'Content management',
-            'إدارة المحتوى',
-          ),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          tr(
-            'موضوع پست را بنویس تا کپشن و هشتگ پیشنهاد بدهم.',
-            'Enter a post topic to get caption and hashtag suggestions.',
-            'اكتب موضوع المنشور لاقتراح تعليق وهاشتاغات.',
-          ),
-          style: TextStyle(color: theme.hintColor, height: 1.6),
-        ),
-        const SizedBox(height: 18),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _topicController,
-                  maxLength: 80,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _generate(),
-                  decoration: InputDecoration(
-                    labelText: tr(
-                      'موضوع پست',
-                      'Post topic',
-                      'موضوع المنشور',
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              tr('کپشن و هشتگ', 'Captions & hashtags', 'التسميات والوسوم'),
+              style: theme.textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tr(
+                'این بخش با قالب‌های آماده کار می‌کند و هوش مصنوعی نیست. می‌توانید خروجی را ویرایش کنید.',
+                'This section uses ready-made templates and is not AI. You can edit the output.',
+                'يعمل هذا القسم بقوالب جاهزة وليس ذكاءً اصطناعياً. يمكنك تعديل الناتج.',
+              ),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: _topic,
+                      decoration: InputDecoration(
+                        labelText: tr(
+                          'موضوع پست (مثلاً: کیف چرمی دست‌دوز)',
+                          'Post topic (e.g. handmade leather bag)',
+                          'موضوع المنشور (مثلاً: حقيبة جلدية)',
+                        ),
+                        border: const OutlineInputBorder(),
+                        errorText: _error,
+                      ),
+                      onSubmitted: (_) => _generate(),
                     ),
-                    hintText: tr(
-                      'مثلاً: قهوه تازه دم‌شده',
-                      'Example: freshly brewed coffee',
-                      'مثال: قهوة طازجة',
+                    const SizedBox(height: 16),
+                    Text(tr('هدف پست', 'Post goal', 'هدف المنشور'),
+                        style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: ['engage', 'sell', 'inform']
+                          .map(
+                            (g) => ChoiceChip(
+                              label: Text(_goalLabel(g)),
+                              selected: _goal == g,
+                              onSelected: (_) => setState(() => _goal = g),
+                            ),
+                          )
+                          .toList(),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  tr('هدف پست', 'Post goal', 'هدف المنشور'),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment<String>(
-                      value: 'engage',
-                      label: Text(tr('تعامل', 'Engage', 'تفاعل')),
+                    const SizedBox(height: 16),
+                    Text(
+                      tr(
+                        'تعداد خط‌های کپشن: ${_lines.round()}',
+                        'Caption lines: ${_lines.round()}',
+                        'عدد أسطر التسمية: ${_lines.round()}',
+                      ),
+                      style: theme.textTheme.titleSmall,
                     ),
-                    ButtonSegment<String>(
-                      value: 'sell',
-                      label: Text(tr('فروش', 'Sell', 'بيع')),
+                    Slider(
+                      min: 1,
+                      max: 12,
+                      divisions: 11,
+                      value: _lines,
+                      label: _lines.round().toString(),
+                      onChanged: (v) => setState(() => _lines = v),
                     ),
-                    ButtonSegment<String>(
-                      value: 'inform',
-                      label: Text(
-                        tr('اطلاع‌رسانی', 'Inform', 'معلومات'),
+                    Text(
+                      tr(
+                        'تعداد هشتگ: ${_hashCount.round()}',
+                        'Number of hashtags: ${_hashCount.round()}',
+                        'عدد الوسوم: ${_hashCount.round()}',
+                      ),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Slider(
+                      min: 0,
+                      max: 30,
+                      divisions: 30,
+                      value: _hashCount,
+                      label: _hashCount.round().toString(),
+                      onChanged: (v) => setState(() => _hashCount = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(tr('ایموجی', 'Emojis', 'الرموز التعبيرية')),
+                      value: _emoji,
+                      onChanged: (v) => setState(() => _emoji = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(tr(
+                        'دعوت به اقدام در خط آخر',
+                        'Call to action on the last line',
+                        'دعوة لاتخاذ إجراء في السطر الأخير',
+                      )),
+                      value: _ctaOn,
+                      onChanged: (v) => setState(() => _ctaOn = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(tr(
+                        'فاصله خالی بین خط‌ها',
+                        'Blank line between lines',
+                        'سطر فارغ بين الأسطر',
+                      )),
+                      value: _spaced,
+                      onChanged: (v) => setState(() => _spaced = v),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _generate,
+                        icon: const Icon(Icons.auto_awesome),
+                        label: Text(tr('ساخت کپشن', 'Generate caption',
+                            'إنشاء التسمية')),
                       ),
                     ),
                   ],
-                  selected: {_goal},
-                  onSelectionChanged: (selection) {
-                    setState(() => _goal = selection.first);
-                  },
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    tr(
-                      'افزودن ایموجی',
-                      'Add emoji',
-                      'إضافة رموز تعبيرية',
-                    ),
-                  ),
-                  value: _useEmoji,
-                  onChanged: (value) {
-                    setState(() => _useEmoji = value);
-                  },
-                ),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                  onPressed: _generate,
-                  icon: const Icon(Icons.auto_awesome_rounded),
-                  label: Text(
-                    tr(
-                      'تولید کپشن و هشتگ',
-                      'Generate captions and hashtags',
-                      'إنشاء تعليقات وهاشتاغات',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  color: Colors.orange,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    tr(
-                      'این بخش با قالب‌های آماده و بدون اینترنت کار می‌کند و هوش مصنوعی نیست. پیش از انتشار، متن را بخوان و ویرایش کن. انتشار خودکار هنوز وجود ندارد؛ متن را کپی کن و در اینستاگرام بگذار.',
-                      'This section uses ready-made templates offline and is not AI. Review and edit the text before publishing. Automatic publishing is not available yet; copy the text and paste it into Instagram.',
-                      'يعمل هذا القسم بقوالب جاهزة دون إنترنت وليس ذكاءً اصطناعياً. راجع النص وعدّله قبل النشر. النشر التلقائي غير متوفر بعد؛ انسخ النص والصقه في إنستغرام.',
-                    ),
-                    style: const TextStyle(fontSize: 12, height: 1.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (_suggestions.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          Text(
-            tr('پیشنهادها', 'Suggestions', 'الاقتراحات'),
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final suggestion in _suggestions) _suggestionCard(suggestion),
-        ],
-        const SizedBox(height: 22),
-        Row(
-          children: [
-            const Icon(
-              Icons.bookmarks_rounded,
-              color: AppTheme.purple,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '${tr('پیش‌نویس‌ها', 'Drafts', 'المسودات')} (${_drafts.length})',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
               ),
             ),
+            if (_caption.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr('کپشن', 'Caption', 'التسمية'),
+                          style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      SelectableText(_caption),
+                      if (_hashtags.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Text(tr('هشتگ‌ها', 'Hashtags', 'الوسوم'),
+                            style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        SelectableText(_hashtags),
+                      ],
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => _copy(_fullText),
+                            icon: const Icon(Icons.copy),
+                            label: Text(tr('کپی همه', 'Copy all', 'نسخ الكل')),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _saveDraft,
+                            icon: const Icon(Icons.bookmark_add_outlined),
+                            label: Text(tr('ذخیره در پیش‌نویس', 'Save draft',
+                                'حفظ كمسودة')),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _generate,
+                            icon: const Icon(Icons.refresh),
+                            label: Text(
+                                tr('یک نسخه دیگر', 'Another one', 'نسخة أخرى')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+            Text(
+              tr('پیش‌نویس‌ها (${_drafts.length})',
+                  'Drafts (${_drafts.length})',
+                  'المسودات (${_drafts.length})'),
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            if (_drafts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Center(
+                  child: Text(tr(
+                    'هنوز پیش‌نویسی ذخیره نکرده‌اید.',
+                    'No drafts saved yet.',
+                    'لا توجد مسودات محفوظة بعد.',
+                  )),
+                ),
+              )
+            else
+              ..._drafts.map(
+                (d) => Card(
+                  child: ListTile(
+                    title: Text(
+                      d['text'] ?? '',
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.copy),
+                          tooltip: tr('کپی', 'Copy', 'نسخ'),
+                          onPressed: () => _copy(d['text'] ?? ''),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: tr('حذف', 'Delete', 'حذف'),
+                          onPressed: () => _deleteDraft(d['id'] ?? ''),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
-        const SizedBox(height: 12),
-        if (_loading)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: CircularProgressIndicator(),
-            ),
-          )
-        else if (_drafts.isEmpty)
-          Text(
-            tr(
-              'هنوز پیش‌نویسی ذخیره نشده است.',
-              'No drafts saved yet.',
-              'لا توجد مسودات محفوظة بعد.',
-            ),
-            style: TextStyle(color: theme.hintColor),
-          )
-        else
-          for (final draft in _drafts) _draftCard(draft),
-        const SizedBox(height: 12),
-      ],
+      ),
     );
   }
 }
