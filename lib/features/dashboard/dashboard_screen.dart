@@ -4,6 +4,8 @@ import 'permissions_page.dart';
 import '../../core/app_controller.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
+import '../business/business_page.dart';
+import '../content/content_page.dart';
 import '../legal/legal_page.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -332,17 +334,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 0:
         return _dashboard(context, lang);
       case 1:
-        return _featurePage(
-          context,
-          lang,
-          Icons.photo_library_rounded,
-          'مدیریت محتوا',
-          'Content management',
-          'إدارة المحتوى',
-          'ایجاد و مدیریت پیش‌نویس‌ها و محتوای پیج.',
-          'Create and manage content drafts.',
-          'إنشاء وإدارة مسودات المحتوى.',
-        );
+        return ContentPage(lang: lang);
       case 2:
         return _featurePage(
           context,
@@ -404,17 +396,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           'مراجعة معلومات الجمهور والتفاعل.',
         );
       case 7:
-        return _featurePage(
-          context,
-          lang,
-          Icons.inventory_2_rounded,
-          'مدیریت محصولات',
-          'Products',
-          'المنتجات',
-          'ثبت و مدیریت محصولات و اطلاعات کسب‌وکار.',
-          'Manage products and business information.',
-          'إدارة المنتجات ومعلومات النشاط التجاري.',
-        );
+        return BusinessPage(lang: lang);
       case 8:
         return _featurePage(
           context,
@@ -937,9 +919,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 8),
                 Text(
                   label(
-                    'با این گزینه تنظیمات و اطلاعات محلی ذخیره‌شده توسط برنامه، از جمله زبان، پوسته و سطح دسترسی‌ها پاک می‌شوند. اطلاعات حساب اینستاگرام یا سرورهای خارجی حذف نمی‌شوند.',
-                    'This removes local app preferences, including language, theme and permission levels. It does not delete Instagram account data or external server records.',
-                    'يزيل هذا الخيار تفضيلات التطبيق المحلية، بما فيها اللغة والمظهر ومستويات الصلاحيات. ولا يحذف بيانات حساب إنستغرام أو سجلات الخوادم الخارجية.',
+                    'با این گزینه تنظیمات و اطلاعات محلی ذخیره‌شده توسط برنامه، از جمله زبان، پوسته، سطح دسترسی‌ها، پیش‌نویس‌ها و اطلاعات کسب‌وکار و محصولات پاک می‌شوند. اطلاعات حساب اینستاگرام یا سرورهای خارجی حذف نمی‌شوند.',
+                    'This removes local app data, including language, theme, permission levels, drafts, and business and product information. It does not delete Instagram account data or external server records.',
+                    'يزيل هذا الخيار بيانات التطبيق المحلية، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات. ولا يحذف بيانات حساب إنستغرام أو سجلات الخوادم الخارجية.',
                     lang,
                   ),
                   style: TextStyle(
@@ -1018,9 +1000,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           content: Text(
             label(
-              'این کار تمام تنظیمات محلی برنامه، از جمله زبان، تم و سطح دسترسی‌ها را پاک می‌کند و قابل بازگشت نیست. برنامه پس از حذف به صفحه انتخاب زبان برمی‌گردد. اطلاعات حساب اینستاگرام و سرورهای خارجی حذف نمی‌شوند.',
-              'This permanently removes local app settings, including language, theme and permission levels. The app will return to language selection. Instagram account data and external server records will not be deleted.',
-              'سيؤدي هذا إلى حذف إعدادات التطبيق المحلية نهائياً، بما فيها اللغة والمظهر ومستويات الصلاحيات. سيعود التطبيق إلى شاشة اختيار اللغة. لن يتم حذف بيانات إنستغرام أو سجلات الخوادم الخارجية.',
+              'این کار تمام اطلاعات محلی برنامه، از جمله زبان، تم، سطح دسترسی‌ها، پیش‌نویس‌ها و اطلاعات کسب‌وکار و محصولات را پاک می‌کند و قابل بازگشت نیست. برنامه پس از حذف به صفحه انتخاب زبان برمی‌گردد. اطلاعات حساب اینستاگرام و سرورهای خارجی حذف نمی‌شوند.',
+              'This permanently removes all local app data, including language, theme, permission levels, drafts, and business and product information. The app will return to language selection. Instagram account data and external server records will not be deleted.',
+              'سيؤدي هذا إلى حذف جميع بيانات التطبيق المحلية نهائياً، بما فيها اللغة والمظهر ومستويات الصلاحيات والمسودات ومعلومات النشاط والمنتجات. سيعود التطبيق إلى شاشة اختيار اللغة. لن يتم حذف بيانات إنستغرام أو سجلات الخوادم الخارجية.',
               lang,
             ),
           ),
