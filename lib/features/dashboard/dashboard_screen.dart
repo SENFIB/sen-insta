@@ -1,7 +1,7 @@
-import 'permissions_page.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
+import 'permissions_page.dart';
 import '../../core/app_controller.dart';
 import '../../core/app_strings.dart';
 import '../../core/app_theme.dart';
