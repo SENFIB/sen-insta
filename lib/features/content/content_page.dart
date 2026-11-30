@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/web_research.dart';
+
 class ContentPage extends StatefulWidget {
   final String lang;
 
@@ -49,7 +51,7 @@ class _ContentPageState extends State<ContentPage> {
       ],
       'inform': [
         'What do you know about {t}?',
-        'A few short and useful tips about {t}',
+        'A few short and useful facts about {t}',
         'Before anything else, know this about {t}.',
       ],
     },
@@ -66,7 +68,7 @@ class _ContentPageState extends State<ContentPage> {
       ],
       'inform': [
         'ماذا تعرفون عن {t}؟',
-        'نصائح قصيرة ومفيدة عن {t}',
+        'معلومات قصيرة ومفيدة عن {t}',
         'قبل أي خطوة، اعرفوا هذا عن {t}.',
       ],
     },
@@ -74,33 +76,24 @@ class _ContentPageState extends State<ContentPage> {
 
   static const Map<String, List<String>> _body = {
     'fa': [
-      '{t} فقط یک انتخاب نیست، یک تجربه است.',
       'کیفیت و جزئیات برای ما در {t} از همه چیز مهم‌تر است.',
       'هر روز تلاش می‌کنیم {t} را برای شما بهتر کنیم.',
-      'تفاوت را از همان اولین استفاده حس می‌کنید.',
       'ساده، کاربردی و متناسب با نیاز شما.',
       'ما به نظر و تجربه شما اهمیت می‌دهیم.',
-      'اگر برایتان مفید بود، با دوستانتان هم به اشتراک بگذارید.',
       'کنار ما بمانید تا بیشتر از {t} بگوییم.',
     ],
     'en': [
-      '{t} is not just a choice, it is an experience.',
       'Quality and details matter most to us in {t}.',
       'Every day we work to make {t} better for you.',
-      'You will feel the difference from the very first use.',
       'Simple, practical and made for your needs.',
       'Your feedback and experience matter to us.',
-      'If you liked it, share it with your friends.',
       'Stay with us for more about {t}.',
     ],
     'ar': [
-      '{t} ليس مجرد خيار، بل تجربة.',
       'الجودة والتفاصيل في {t} أهم شيء عندنا.',
       'نعمل كل يوم لنجعل {t} أفضل لكم.',
-      'ستشعرون بالفرق من أول استخدام.',
       'بسيط وعملي ومناسب لاحتياجاتكم.',
       'رأيكم وتجربتكم يهمّاننا.',
-      'إذا أعجبكم، شاركوه مع أصدقائكم.',
       'ابقوا معنا لنحدثكم أكثر عن {t}.',
     ],
   };
@@ -166,11 +159,8 @@ class _ContentPageState extends State<ContentPage> {
       'کسب_و_کار',
       'محتوا',
       'خلاقیت',
-      'موفقیت',
       'برند',
-      'فروشگاه_اینترنتی',
       'ایده',
-      'تخفیف',
       'کیفیت',
       'تبلیغات',
     ],
@@ -180,11 +170,8 @@ class _ContentPageState extends State<ContentPage> {
       'business',
       'content',
       'creative',
-      'success',
       'brand',
-      'onlineshop',
       'ideas',
-      'sale',
       'quality',
       'socialmedia',
     ],
@@ -194,13 +181,9 @@ class _ContentPageState extends State<ContentPage> {
       'أعمال',
       'محتوى',
       'إبداع',
-      'نجاح',
       'علامة_تجارية',
-      'تجارة_إلكترونية',
       'أفكار',
-      'عروض',
       'جودة',
-      'تطوير_الذات',
     ],
   };
 
@@ -225,10 +208,16 @@ class _ContentPageState extends State<ContentPage> {
   bool _emoji = true;
   bool _ctaOn = true;
   bool _spaced = true;
+  bool _researchOn = true;
+  bool _busy = false;
 
   String _caption = '';
   String _hashtags = '';
   String? _error;
+  String _researchNote = '';
+  ResearchResult? _lastResearch;
+  String _lastKey = '';
+  List<String> _usedTitles = [];
 
   List<Map<String, String>> _drafts = [];
 
@@ -301,7 +290,8 @@ class _ContentPageState extends State<ContentPage> {
     await prefs.setString(_draftsKey, jsonEncode(_drafts));
   }
 
-  void _generate() {
+  Future<void> _generate() async {
+    if (_busy) return;
     final topic = _topic.text.trim();
     if (topic.isEmpty) {
       setState(() {
@@ -314,6 +304,42 @@ class _ContentPageState extends State<ContentPage> {
       return;
     }
 
+    setState(() {
+      _error = null;
+      _busy = true;
+    });
+
+    ResearchResult? info;
+    var note = '';
+    if (_researchOn) {
+      final key = '$topic|$_langKey';
+      if (_lastResearch != null && _lastKey == key) {
+        info = _lastResearch;
+      } else {
+        info = await WebResearch.search(topic, _langKey);
+        if (!info.isEmpty) {
+          _lastResearch = info;
+          _lastKey = key;
+        }
+      }
+      if (info == null || info.isEmpty) {
+        note = tr(
+          'چیزی درباره این موضوع پیدا نشد (یا اینترنت قطع است). کپشن با قالب‌های آماده ساخته شد. موضوع را کلی‌تر یا دقیق‌تر بنویسید.',
+          'Nothing was found for this topic (or you are offline). The caption was made from ready templates. Try a broader or more precise topic.',
+          'لم يتم العثور على شيء عن هذا الموضوع (أو لا يوجد إنترنت). تم إنشاء التسمية بقوالب جاهزة. جرّب موضوعاً أعم أو أدق.',
+        );
+      }
+    }
+
+    if (!mounted) return;
+    _build(topic, info);
+    setState(() {
+      _busy = false;
+      _researchNote = note;
+    });
+  }
+
+  void _build(String topic, ResearchResult? info) {
     final rnd = Random();
     final lang = _langKey;
     final n = _lines.round();
@@ -327,12 +353,19 @@ class _ContentPageState extends State<ContentPage> {
     final withCta = _ctaOn && n >= 2;
     final middle = n - 1 - (withCta ? 1 : 0);
 
+    final facts = info == null
+        ? <String>[]
+        : (List<String>.of(info.sentences)..shuffle(rnd));
     var pool = <String>[];
     for (var i = 0; i < middle; i++) {
-      if (pool.isEmpty) {
-        pool = List<String>.of(_body[lang]!)..shuffle(rnd);
+      if (i < facts.length) {
+        lines.add(facts[i]);
+      } else {
+        if (pool.isEmpty) {
+          pool = List<String>.of(_body[lang]!)..shuffle(rnd);
+        }
+        lines.add(fill(pool.removeLast()));
       }
-      lines.add(fill(pool.removeLast()));
     }
     if (withCta) lines.add(ctas.first);
 
@@ -344,10 +377,24 @@ class _ContentPageState extends State<ContentPage> {
     }
 
     final tags = <String>[];
+    String clean(String w) =>
+        w.replaceAll(RegExp(r'[^\p{L}\p{N}_\u200c]', unicode: true), '');
+
+    if (info != null) {
+      for (final title in info.titles) {
+        final parts = title
+            .split(RegExp(r'\s+'))
+            .map(clean)
+            .where((w) => w.isNotEmpty)
+            .toList();
+        final joined = parts.join('_');
+        if (joined.length >= 2 && joined.length <= 30) tags.add(joined);
+      }
+    }
+
     final words = topic
         .split(RegExp(r'\s+'))
-        .map((w) =>
-            w.replaceAll(RegExp(r'[^\p{L}\p{N}_\u200c]', unicode: true), ''))
+        .map(clean)
         .where((w) => w.length >= 2)
         .toList();
     if (words.length > 1) tags.add(words.join('_'));
@@ -363,7 +410,7 @@ class _ContentPageState extends State<ContentPage> {
     final chosen = unique.take(count).map((t) => '#$t').join(' ');
 
     setState(() {
-      _error = null;
+      _usedTitles = info?.titles ?? [];
       _caption = lines.join(_spaced ? '\n\n' : '\n');
       _hashtags = chosen;
     });
@@ -431,9 +478,9 @@ class _ContentPageState extends State<ContentPage> {
             const SizedBox(height: 6),
             Text(
               tr(
-                'این بخش با قالب‌های آماده کار می‌کند و هوش مصنوعی نیست. می‌توانید خروجی را ویرایش کنید.',
-                'This section uses ready-made templates and is not AI. You can edit the output.',
-                'يعمل هذا القسم بقوالب جاهزة وليس ذكاءً اصطناعياً. يمكنك تعديل الناتج.',
+                'ربات اول درباره موضوع در ویکی‌پدیا تحقیق می‌کند و بعد کپشن را می‌سازد. این هنوز هوش مصنوعی کامل نیست؛ قبل از انتشار متن را بخوانید و ویرایش کنید.',
+                'The robot first researches the topic on Wikipedia, then builds the caption. This is not a full AI yet; read and edit the text before publishing.',
+                'يبحث الروبوت أولاً عن الموضوع في ويكيبيديا ثم يكتب التسمية. هذا ليس ذكاءً اصطناعياً كاملاً بعد؛ اقرأ النص وعدّله قبل النشر.',
               ),
               style: theme.textTheme.bodySmall,
             ),
@@ -448,9 +495,9 @@ class _ContentPageState extends State<ContentPage> {
                       controller: _topic,
                       decoration: InputDecoration(
                         labelText: tr(
-                          'موضوع پست (مثلاً: کیف چرمی دست‌دوز)',
-                          'Post topic (e.g. handmade leather bag)',
-                          'موضوع المنشور (مثلاً: حقيبة جلدية)',
+                          'موضوع پست (مثلاً: چرم)',
+                          'Post topic (e.g. leather)',
+                          'موضوع المنشور (مثلاً: جلد)',
                         ),
                         border: const OutlineInputBorder(),
                         errorText: _error,
@@ -508,6 +555,16 @@ class _ContentPageState extends State<ContentPage> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
+                      title: Text(tr(
+                        'اول درباره موضوع تحقیق کن (نیاز به اینترنت)',
+                        'Research the topic first (needs internet)',
+                        'ابحث عن الموضوع أولاً (يحتاج إنترنت)',
+                      )),
+                      value: _researchOn,
+                      onChanged: (v) => setState(() => _researchOn = v),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
                       title: Text(tr('ایموجی', 'Emojis', 'الرموز التعبيرية')),
                       value: _emoji,
                       onChanged: (v) => setState(() => _emoji = v),
@@ -536,16 +593,69 @@ class _ContentPageState extends State<ContentPage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: _generate,
-                        icon: const Icon(Icons.auto_awesome),
-                        label: Text(tr('ساخت کپشن', 'Generate caption',
-                            'إنشاء التسمية')),
+                        onPressed: _busy ? null : _generate,
+                        icon: _busy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.auto_awesome),
+                        label: Text(
+                          _busy
+                              ? tr('در حال تحقیق و نوشتن...',
+                                  'Researching and writing...',
+                                  'جارٍ البحث والكتابة...')
+                              : tr('تحقیق و ساخت کپشن', 'Research & generate',
+                                  'بحث وإنشاء التسمية'),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+            if (_researchNote.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                color: Colors.orange.withValues(alpha: 0.15),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(_researchNote),
+                ),
+              ),
+            ],
+            if (_usedTitles.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('منبع تحقیق: ویکی‌پدیا',
+                            'Research source: Wikipedia',
+                            'مصدر البحث: ويكيبيديا'),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(_usedTitles.join(' • ')),
+                      const SizedBox(height: 6),
+                      Text(
+                        tr(
+                          'جمله‌های ویکی‌پدیا با مجوز CC BY-SA منتشر شده‌اند. بهتر است آن‌ها را با زبان خودتان بازنویسی کنید.',
+                          'Wikipedia sentences are published under CC BY-SA. It is better to rewrite them in your own words.',
+                          'جمل ويكيبيديا منشورة برخصة CC BY-SA. من الأفضل إعادة صياغتها بكلماتك.',
+                        ),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             if (_caption.isNotEmpty) ...[
               const SizedBox(height: 16),
               Card(
@@ -582,7 +692,7 @@ class _ContentPageState extends State<ContentPage> {
                                 'حفظ كمسودة')),
                           ),
                           OutlinedButton.icon(
-                            onPressed: _generate,
+                            onPressed: _busy ? null : _generate,
                             icon: const Icon(Icons.refresh),
                             label: Text(
                                 tr('یک نسخه دیگر', 'Another one', 'نسخة أخرى')),
