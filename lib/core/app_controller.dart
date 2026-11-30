@@ -5,19 +5,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AppController extends ChangeNotifier {
   static const String _languageKey = 'sen_insta_language';
   static const String _themeKey = 'sen_insta_theme';
-  static const String _onboardingKey = 'sen_insta_onboarding_completed';
+  static const String _onboardingKey =
+      'sen_insta_onboarding_completed';
+
+  static const String _legalConsentKey =
+      'sen_insta_legal_consent_version';
+
+  // با تغییر متن قوانین، این شماره را افزایش می‌دهیم.
+  static const String currentLegalVersion = '1.0';
 
   ThemeMode _themeMode = ThemeMode.dark;
   Locale _locale = const Locale('fa');
+
   bool _isReady = false;
   bool _hasCompletedOnboarding = false;
+  bool _hasAcceptedLegal = false;
 
   ThemeMode get themeMode => _themeMode;
   Locale get locale => _locale;
+
   bool get isDark => _themeMode == ThemeMode.dark;
   bool get isRtl => _locale.languageCode != 'en';
+
   bool get isReady => _isReady;
   bool get hasCompletedOnboarding => _hasCompletedOnboarding;
+  bool get hasAcceptedLegal => _hasAcceptedLegal;
 
   AppController() {
     _initialize();
@@ -29,19 +41,23 @@ class AppController extends ChangeNotifier {
 
       final savedLanguage = prefs.getString(_languageKey) ?? 'fa';
       final savedTheme = prefs.getString(_themeKey) ?? 'dark';
+      final savedLegalVersion =
+          prefs.getString(_legalConsentKey);
 
       if (['fa', 'en', 'ar'].contains(savedLanguage)) {
         _locale = Locale(savedLanguage);
       }
 
-      _themeMode = savedTheme == 'light'
-          ? ThemeMode.light
-          : ThemeMode.dark;
+      _themeMode =
+          savedTheme == 'light' ? ThemeMode.light : ThemeMode.dark;
 
       _hasCompletedOnboarding =
           prefs.getBool(_onboardingKey) ?? false;
+
+      _hasAcceptedLegal =
+          savedLegalVersion == currentLegalVersion;
     } catch (_) {
-      // در صورت خطا، تنظیمات پیش‌فرض استفاده می‌شوند.
+      _hasAcceptedLegal = false;
     }
 
     _isReady = true;
@@ -54,27 +70,30 @@ class AppController extends ChangeNotifier {
     _locale = Locale(code);
     notifyListeners();
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_languageKey, code);
-    } catch (_) {
-      // زبان فعلی تا زمان بسته‌شدن برنامه حفظ می‌شود.
-    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_languageKey, code);
   }
 
   Future<void> completeOnboarding(String code) async {
     await setLanguage(code);
 
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, true);
+
     _hasCompletedOnboarding = true;
     notifyListeners();
+  }
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_onboardingKey, true);
-    } catch (_) {
-      _hasCompletedOnboarding = false;
-      notifyListeners();
-    }
+  Future<void> acceptLegalTerms() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString(
+      _legalConsentKey,
+      currentLegalVersion,
+    );
+
+    _hasAcceptedLegal = true;
+    notifyListeners();
   }
 
   Future<void> toggleTheme() async {
@@ -87,26 +106,21 @@ class AppController extends ChangeNotifier {
     _themeMode = mode;
     notifyListeners();
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _themeKey,
-        mode == ThemeMode.dark ? 'dark' : 'light',
-      );
-    } catch (_) {
-      // تم فعلی تا زمان بسته‌شدن برنامه حفظ می‌شود.
-    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _themeKey,
+      mode == ThemeMode.dark ? 'dark' : 'light',
+    );
   }
 
   Future<void> clearLocalData() async {
     final prefs = await SharedPreferences.getInstance();
-
-    // تمام اطلاعات ذخیره‌شده در SharedPreferences برنامه پاک می‌شوند.
     await prefs.clear();
 
     _locale = const Locale('fa');
     _themeMode = ThemeMode.dark;
     _hasCompletedOnboarding = false;
+    _hasAcceptedLegal = false;
 
     notifyListeners();
   }
