@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/app_controller.dart';
 import 'core/app_theme.dart';
 import 'features/dashboard/dashboard_screen.dart';
+import 'features/onboarding/language_selection_screen.dart';
 
 class SenInstaApp extends StatelessWidget {
   const SenInstaApp({super.key});
@@ -30,10 +31,27 @@ class SenInstaApp extends StatelessWidget {
           textDirection: app.isRtl
               ? TextDirection.rtl
               : TextDirection.ltr,
-          child: child!,
+          child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const DashboardScreen(),
+      home: !app.isReady
+          ? const _LoadingScreen()
+          : app.hasCompletedOnboarding
+              ? const DashboardScreen()
+              : const LanguageSelectionScreen(),
+    );
+  }
+}
+
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(),
+      ),
     );
   }
 }
