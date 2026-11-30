@@ -420,7 +420,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 10:
         return _settingsPage(context, lang);
       case 11:
-        return _permissionsPage(lang: lang);
+        return PermissionsPage(lang: lang);
       default:
         return _dashboard(context, lang);
     }
