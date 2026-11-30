@@ -1,7 +1,5 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../../core/app_controller.dart';
 import '../../core/app_theme.dart';
 
@@ -79,29 +77,11 @@ class LanguageSelectionScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 26),
-                    _languageButton(
-                      context,
-                      'fa',
-                      '🇮🇷',
-                      'فارسی',
-                      app,
-                    ),
+                    _languageButton('fa', 'فارسی', app),
                     const SizedBox(height: 10),
-                    _languageButton(
-                      context,
-                      'en',
-                      '🇬🇧',
-                      'English',
-                      app,
-                    ),
+                    _languageButton('en', 'English', app),
                     const SizedBox(height: 10),
-                    _languageButton(
-                      context,
-                      'ar',
-                      '🇸🇦',
-                      'العربية',
-                      app,
-                    ),
+                    _languageButton('ar', 'العربية', app),
                   ],
                 ),
               ),
@@ -113,9 +93,7 @@ class LanguageSelectionScreen extends StatelessWidget {
   }
 
   Widget _languageButton(
-    BuildContext context,
     String code,
-    String flag,
     String name,
     AppController app,
   ) {
@@ -129,7 +107,7 @@ class LanguageSelectionScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 16),
         ),
         child: Text(
-          '$flag  $name',
+          name,
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
