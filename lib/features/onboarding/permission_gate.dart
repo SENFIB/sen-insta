@@ -1,51 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-import '../../core/app_controller.dart';
 import '../../core/publish_level.dart';
-import '../dashboard/dashboard_screen.dart';
-
-class PermissionGate extends StatefulWidget {
-  const PermissionGate({super.key});
-
-  @override
-  State<PermissionGate> createState() => _PermissionGateState();
-}
-
-class _PermissionGateState extends State<PermissionGate> {
-  bool _loading = true;
-  bool _chosen = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _check();
-  }
-
-  Future<void> _check() async {
-    final level = await PublishLevel.read();
-    if (!mounted) return;
-    setState(() {
-      _chosen = level != null;
-      _loading = false;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    if (!_chosen) {
-      final lang = context.watch<AppController>().locale.languageCode;
-      return PublishLevelScreen(
-        lang: lang,
-        onDone: () => setState(() => _chosen = true),
-      );
-    }
-    return const DashboardScreen();
-  }
-}
 
 class PublishLevelScreen extends StatefulWidget {
   final String lang;
@@ -62,7 +17,7 @@ class PublishLevelScreen extends StatefulWidget {
 }
 
 class _PublishLevelScreenState extends State<PublishLevelScreen> {
-  String _selected = 'automatic';
+  String? _selected;
   bool _saving = false;
 
   String tr(String fa, String en, String ar) {
@@ -72,8 +27,10 @@ class _PublishLevelScreenState extends State<PublishLevelScreen> {
   }
 
   Future<void> _continue() async {
+    final level = _selected;
+    if (level == null) return;
     setState(() => _saving = true);
-    await PublishLevel.save(_selected);
+    await PublishLevel.save(level);
     if (!mounted) return;
     widget.onDone();
   }
@@ -103,9 +60,9 @@ class _PublishLevelScreenState extends State<PublishLevelScreen> {
                 const SizedBox(height: 8),
                 Text(
                   tr(
-                    'این انتخاب برای انتشار پست‌ها و پاسخ‌هاست و بعد از اتصال به اینستاگرام اعمال می‌شود. هر زمان از بخش «تقویم و انتشار» می‌توانید تغییرش دهید.',
-                    'This choice applies to publishing posts and replies after Instagram is connected. You can change it any time in the "Calendar & publishing" section.',
-                    'ينطبق هذا الاختيار على نشر المنشورات والردود بعد ربط إنستغرام. يمكنك تغييره في أي وقت من قسم «التقويم والنشر».',
+                    'یکی از سه حالت را انتخاب کنید. هر زمان از بخش «تقویم» می‌توانید تغییرش دهید.',
+                    'Choose one of the three modes. You can change it any time in the "Calendar" section.',
+                    'اختر أحد الأوضاع الثلاثة. يمكنك تغييره في أي وقت من قسم «التقويم».',
                   ),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall,
@@ -170,9 +127,9 @@ class _PublishLevelScreenState extends State<PublishLevelScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Text(
                       tr(
-                        'توجه: اتصال به اینستاگرام هنوز انجام نشده و این انتخاب فقط ذخیره می‌شود. فعالیت خودکار باید با قوانین Meta سازگار باشد و مسئولیت آن با شماست.',
-                        'Note: Instagram is not connected yet and this choice is only saved. Automated activity must comply with Meta rules and you are responsible for it.',
-                        'ملاحظة: لم يتم ربط إنستغرام بعد وهذا الاختيار يُحفظ فقط. يجب أن يتوافق النشاط الآلي مع قواعد Meta وأنت المسؤول عنه.',
+                        'توجه: اتصال رسمی به اینستاگرام هنوز انجام نشده و این انتخاب فعلاً فقط ذخیره می‌شود. بعد از اتصال، فعالیت خودکار باید با قوانین Meta سازگار باشد و مسئولیت آن با شماست.',
+                        'Note: the official Instagram connection is not done yet and this choice is only saved for now. After connection, automated activity must comply with Meta rules and you are responsible for it.',
+                        'ملاحظة: لم يتم الربط الرسمي مع إنستغرام بعد وهذا الاختيار يُحفظ فقط حالياً. بعد الربط يجب أن يتوافق النشاط الآلي مع قواعد Meta وأنت المسؤول عنه.',
                       ),
                       style: theme.textTheme.bodySmall,
                     ),
@@ -180,7 +137,7 @@ class _PublishLevelScreenState extends State<PublishLevelScreen> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: _saving ? null : _continue,
+                  onPressed: (_selected == null || _saving) ? null : _continue,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(tr('ادامه', 'Continue', 'متابعة')),
