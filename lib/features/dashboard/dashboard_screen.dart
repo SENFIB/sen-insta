@@ -1,4 +1,4 @@
-
+import 'permissions_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -420,7 +420,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 10:
         return _settingsPage(context, lang);
       case 11:
-        return _permissionsPage(context, lang);
+        return _permissionsPage(lang: lang);
       default:
         return _dashboard(context, lang);
     }
